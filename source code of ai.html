@@ -1,0 +1,211 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/body-pix@2.2.0/dist/body-pix.min.js"></script>
+
+<div class="elementor-passport-fix">
+    <div class="passport-terminal">
+        <div class="terminal-header">
+            <div class="brand"><i class="fas fa-sliders-h"></i> PASSPORT_STUDIO_v29</div>
+            <div class="status-indicator"><span class="pulse-dot"></span> <span id="sys-text">SYSTEM_READY</span></div>
+        </div>
+
+        <div class="terminal-grid">
+            <div class="viewport" id="viewport-bg">
+                <div id="ui-overlay" class="ui-overlay">
+                    <i class="fas fa-file-import" style="font-size:40px; margin-bottom:10px;"></i>
+                    <p>INITIALIZE_SOURCE_DATA</p>
+                </div>
+                <img id="image" style="max-width:100%; display:none;">
+            </div>
+
+            <div class="sidebar">
+                <div class="preview-container">
+                    <div id="preview" class="preview-box"></div>
+                </div>
+
+                <div class="tool-section">
+                    <label>BACKDROP_CHROMA</label>
+                    <div class="colors">
+                        <div class="color active" data="#ffffff" style="background:#fff"></div>
+                        <div class="color" data="#3b71ca" style="background:#3b71ca"></div>
+                        <div class="color" data="#e0e0e0" style="background:#e0e0e0"></div>
+                        <div class="color" data="#003366" style="background:#003366"></div>
+                    </div>
+                    <input type="color" id="custom-color" title="Custom Color" style="width:100%; height:20px; margin-top:5px; border:none; background:transparent; cursor:pointer;">
+                </div>
+
+                <div class="tool-section">
+                    <label>IMAGE_CORRECTIONS</label>
+                    <div class="slider-group">
+                        <span>BRT <input type="range" id="bright" min="50" max="150" value="100"></span>
+                        <span>CON <input type="range" id="contrast" min="50" max="150" value="100"></span>
+                        <span>SAT <input type="range" id="saturate" min="0" max="200" value="100"></span>
+                    </div>
+                    <div class="action-row">
+                        <button class="mini-btn" id="rotate-l"><i class="fas fa-undo"></i></button>
+                        <button class="mini-btn" id="rotate-r"><i class="fas fa-redo"></i></button>
+                        <button class="mini-btn" id="flip-h"><i class="fas fa-arrows-alt-h"></i></button>
+                    </div>
+                </div>
+
+                <input type="file" id="file" hidden accept="image/*">
+                <button class="cmd-btn" id="upload-btn">LOAD_IMAGE</button>
+                <button class="cmd-btn render-btn" id="download" disabled>EXPORT_FINAL_ASSET</button>
+                
+                <div class="console-log" id="logs">> READY_FOR_STREAM</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .elementor-passport-fix { width: 100%; display: flex; justify-content: center; background: #000; padding: 10px 0; }
+    :root { --neon: #00f2ff; --bg: #050508; --border: rgba(0, 242, 255, 0.2); }
+    .passport-terminal { background: var(--bg); border: 1px solid var(--border); width: 100%; max-width: 950px; color: var(--neon); padding: 20px; font-family: 'Share Tech Mono', monospace; box-sizing: border-box; }
+    .terminal-header { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .terminal-grid { display: flex; flex-wrap: wrap; gap: 20px; }
+    .viewport { flex: 1; min-width: 300px; height: 500px; border: 1px solid #111; position: relative; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sidebar { width: 280px; display: flex; flex-direction: column; gap: 8px; }
+    .preview-box { width: 105px; height: 135px; margin: 0 auto; background: white; border: 1px solid var(--neon); overflow: hidden; }
+    .tool-section { background: rgba(0,242,255,0.03); border: 1px solid #111; padding: 10px; }
+    .tool-section label { font-size: 8px; color: #555; display: block; margin-bottom: 8px; border-bottom: 1px solid #111; }
+    .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .color { width: 100%; aspect-ratio: 1; cursor: pointer; border: 1px solid #222; }
+    .color.active { border: 2px solid var(--neon); box-shadow: 0 0 10px var(--neon); }
+    .slider-group { display: flex; flex-direction: column; gap: 5px; font-size: 9px; margin-bottom: 10px; }
+    .slider-group span { display: flex; justify-content: space-between; align-items: center; }
+    input[type=range] { width: 70%; accent-color: var(--neon); }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .mini-btn { background: #111; border: 1px solid #333; color: var(--neon); padding: 8px; cursor: pointer; font-size: 12px; }
+    .mini-btn:hover { background: var(--neon); color: #000; }
+    .cmd-btn { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 15px; cursor: pointer; font-family: 'Orbitron'; font-size: 10px; width: 100%; margin-top: 5px; transition: 0.2s; }
+    .cmd-btn:hover:not(:disabled) { background: var(--neon); color: #000; box-shadow: 0 0 15px var(--neon); }
+    .render-btn { border-color: #00ff66; color: #00ff66; }
+    .render-btn:disabled { opacity: 0.1; cursor: not-allowed; }
+    .ui-overlay { text-align: center; opacity: 0.4; pointer-events: none; }
+    .console-log { font-size: 9px; color: #444; margin-top: 10px; border-top: 1px solid #111; padding-top: 10px; }
+    .pulse-dot { display: inline-block; width: 8px; height: 8px; background: #00ff66; border-radius: 50%; margin-right: 5px; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+    @media (max-width: 768px) { .terminal-grid { flex-direction: column; } .sidebar { width: 100%; } }
+</style>
+
+<script>
+    let cropper, model, activeColor = "#ffffff";
+    const logs = document.getElementById("logs");
+
+    async function init() {
+        try {
+            model = await bodyPix.load({
+                architecture: 'MobileNetV1',
+                outputStride: 16,
+                multiplier: 0.75,
+                quantBytes: 2
+            });
+            logs.innerHTML = "> CORE_LOADED_SUCCESSFULLY";
+        } catch(e) { logs.innerHTML = "> BOOT_ERR"; }
+    }
+    init();
+
+    document.getElementById("upload-btn").onclick = () => document.getElementById("file").click();
+
+    document.getElementById("file").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        logs.innerHTML = "> ANALYZING_NEURAL_LAYERS...";
+        const img = new Image();
+        img.src = URL.createObjectURL(file);
+        await new Promise(r => img.onload = r);
+
+        // Auto-scale for stability
+        const max = 1000;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+            const ratio = Math.min(max/w, max/h);
+            w *= ratio; h *= ratio;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const segmentation = await model.segmentPerson(canvas, { internalResolution: 'medium', segmentationThreshold: 0.7 });
+        const data = ctx.getImageData(0, 0, w, h);
+        for (let i = 0; i < segmentation.data.length; i++) {
+            if (segmentation.data[i] === 0) data.data[i * 4 + 3] = 0;
+        }
+        ctx.putImageData(data, 0, 0);
+
+        const display = document.getElementById("image");
+        display.src = canvas.toDataURL("image/png");
+        display.style.display = "block";
+        document.getElementById("ui-overlay").style.display = "none";
+
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(display, {
+            aspectRatio: 35 / 45,
+            viewMode: 1,
+            preview: "#preview",
+            ready() { 
+                document.getElementById("download").disabled = false;
+                logs.innerHTML = "> READY_FOR_CALIBRATION";
+            }
+        });
+    };
+
+    // Rotation & Flip
+    document.getElementById("rotate-l").onclick = () => cropper.rotate(-90);
+    document.getElementById("rotate-r").onclick = () => cropper.rotate(90);
+    document.getElementById("flip-h").onclick = () => {
+        const data = cropper.getData();
+        cropper.scaleX(data.scaleX === 1 ? -1 : 1);
+    };
+
+    // Colors
+    document.querySelectorAll(".color").forEach(c => {
+        c.onclick = () => {
+            document.querySelectorAll(".color").forEach(el => el.classList.remove('active'));
+            c.classList.add('active');
+            activeColor = c.getAttribute("data");
+            updatePreviewStyles();
+        }
+    });
+    document.getElementById("custom-color").oninput = (e) => {
+        activeColor = e.target.value;
+        updatePreviewStyles();
+    };
+
+    function updatePreviewStyles() {
+        document.getElementById("viewport-bg").style.background = activeColor;
+        document.getElementById("preview").style.background = activeColor;
+    }
+
+    // Final Render with Filters
+    document.getElementById("download").onclick = () => {
+        const crop = cropper.getCroppedCanvas({ width: 600, height: 771 });
+        const final = document.createElement("canvas");
+        final.width = 600; final.height = 771;
+        const ctx = final.getContext("2d");
+
+        // Apply visual corrections
+        const b = document.getElementById("bright").value;
+        const c = document.getElementById("contrast").value;
+        const s = document.getElementById("saturate").value;
+        ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+
+        ctx.fillStyle = activeColor;
+        ctx.fillRect(0, 0, 600, 771);
+        ctx.drawImage(crop, 0, 0);
+        
+        const link = document.createElement('a');
+        link.download = "passport_pro_v29.jpg";
+        link.href = final.toDataURL("image/jpeg", 0.95);
+        link.click();
+        logs.innerHTML = "> ASSET_SAVED";
+    };
+</script>
